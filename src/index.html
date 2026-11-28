@@ -61,7 +61,8 @@ input, textarea, select { font: inherit; color: var(--text); }
 /* =====================================================================
    左：乐谱（完整记录）+ 演出列表
    ===================================================================== */
-#score { width: var(--score-w); border-right: 1px solid var(--line); display: flex; flex-direction: column; flex-shrink: 0; min-height: 0; background: var(--bg); z-index: 20; }
+#score { width: var(--score-w); border-right: 1px solid var(--line); display: flex; flex-direction: column; flex-shrink: 0; min-height: 0; background: var(--bg); z-index: 20; transition: margin-left .26s ease; }
+body.score-closed #score { margin-left: calc(-1 * var(--score-w)); border-right-color: transparent; }   /* 乐谱完全收起，舞台铺满 */
 .score-head { display: flex; align-items: baseline; justify-content: space-between; padding: 22px 22px 12px; }
 .score-head b { font-family: var(--serif); font-size: 18px; letter-spacing: 2px; }
 #chat { flex: 1; overflow-y: auto; padding: 0 12px 16px; position: relative; }
@@ -104,7 +105,16 @@ input, textarea, select { font: inherit; color: var(--text); }
 #beam { position: absolute; bottom: 190px; width: 1px; height: 42%; transform: translateX(-50%); background: linear-gradient(to top, color-mix(in srgb, var(--sc, #ece6dc) 65%, transparent), transparent); transition: left 1.2s ease, opacity .6s; pointer-events: none; left: 50%; opacity: 0; }
 #beam.on { opacity: 1; }
 #chat-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 20px 32px 0; z-index: 2; }
-#score-btn { display: none; }
+#score-btn { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line-2); background: transparent; color: var(--text); border-radius: 999px; padding: 6px 13px 6px 10px; font-size: 13px; flex-shrink: 0; }
+#score-btn svg { width: 15px; height: 15px; color: var(--accent); }
+#score-btn .n { color: var(--muted); font-size: 12px; }
+#score-btn:hover, #score-btn.on { border-color: var(--accent); }
+/* 自己画的窗口按钮（去掉了 Windows 标题栏） */
+#win-ctrls { display: flex; gap: 2px; align-items: center; padding-left: 10px; margin-left: 2px; border-left: 1px solid var(--line-2); flex-shrink: 0; }
+.wc { width: 38px; height: 30px; border: none; background: transparent; border-radius: 8px; display: flex; align-items: center; justify-content: center; padding: 0; color: var(--muted); }
+.wc:hover { background: var(--card-2); color: var(--text); }
+.wc.close:hover { background: #c42b1c; color: #fff; }
+.wc svg { width: 12px; height: 12px; }
 .head-title { flex: 1; min-width: 180px; }
 .head-title .t { font-family: var(--serif); font-weight: 700; font-size: 20px; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .head-title .s { font-size: 12px; color: var(--muted); letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -335,7 +345,9 @@ body.view-score #score .shows { flex: 1; max-height: none; border-top: none; }
   #score { position: fixed; top: 0; bottom: 0; left: 0; transform: translateX(-105%); transition: transform .22s; box-shadow: var(--shadow); max-width: 86vw; }
   body.score-open #score { transform: none; }
   body.score-open #scrim { display: block; }
-  #score-btn { display: inline-flex; }
+  body.score-closed #score { margin-left: 0; }
+  #score-btn .lbl, #score-btn .n { display: none; }
+  #win-ctrls { padding-left: 4px; }
   #chat-head { padding: 12px 12px 0; gap: 8px; }
   .head-title { min-width: 0; flex: 1 1 50%; order: 1; }
   #score-btn { order: 0; } #more-btn { order: 2; }
@@ -358,7 +370,7 @@ body.view-score #score .shows { flex: 1; max-height: none; border-top: none; }
 
 <!-- ============ 左：乐谱 + 演出列表 ============ -->
 <aside id="score">
-  <div class="score-head"><b>乐谱</b><span class="it muted">Score</span></div>
+  <div class="score-head" data-tauri-drag-region><b>乐谱</b><span class="it muted">Score</span></div>
   <div id="chat">
     <div id="messages"></div>
     <button id="new-pill" onclick="scrollToBottom(true)">有新乐句 ↓</button>
@@ -377,13 +389,14 @@ body.view-score #score .shows { flex: 1; max-height: none; border-top: none; }
 <main id="main">
   <div id="spot" aria-hidden="true"></div>
   <div id="beam" aria-hidden="true"></div>
-  <header id="chat-head">
-    <button class="icon-btn" id="score-btn" aria-label="乐谱和演出列表" onclick="openScore()">
+  <header id="chat-head" data-tauri-drag-region>
+    <button id="score-btn" title="展开 / 收起乐谱" aria-label="展开或收起乐谱" onclick="toggleScore()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+      <span class="lbl">乐谱</span><span class="n" id="score-count"></span>
     </button>
-    <div class="head-title">
-      <div class="t" id="head-title"></div>
-      <div class="s" id="head-sub"></div>
+    <div class="head-title" data-tauri-drag-region>
+      <div class="t" id="head-title" data-tauri-drag-region></div>
+      <div class="s" id="head-sub" data-tauri-drag-region></div>
     </div>
     <div class="seg" id="tempo-seg"></div>
     <div class="seg" id="view-seg">
@@ -395,6 +408,11 @@ body.view-score #score .shows { flex: 1; max-height: none; border-top: none; }
     <button class="icon-btn" id="more-btn" title="演出设置" aria-label="演出设置" onclick="togglePanel()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>
     </button>
+    <div id="win-ctrls" hidden>
+      <button class="wc" aria-label="最小化" title="最小化" onclick="winCall('minimize')"><svg viewBox="0 0 12 12"><path d="M2 6h8" stroke="currentColor" stroke-width="1.2"/></svg></button>
+      <button class="wc" aria-label="最大化" title="最大化 / 还原" onclick="winCall('toggleMaximize')"><svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
+      <button class="wc close" aria-label="关闭" title="关闭" onclick="winCall('close')"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.2"/></svg></button>
+    </div>
   </header>
 
   <div id="views">
@@ -556,7 +574,7 @@ const MODELS_URL = "https://openrouter.ai/api/v1/models";
 const MAX_HISTORY = 40;     // 每次最多把最近 40 条消息发给 AI
 const IMAGE_HISTORY = 6;    // 只有最近 6 条消息里的图片/PDF 会真的发给 AI（更早的只说"发过一张图"），省钱
 const MAX_CHAIN = 3;        // 一轮里AI之间互相@接话最多几次
-const MAX_SPEAKERS = 3;     // 自然群聊模式下，没被@的时候每轮最多几个人说话（其他人这轮安静）
+const DEFAULT_SPEAKERS = 3; // 每轮最多几位开口的默认值（每场演出可以在演出设置里改）
 const MAX_BUBBLES = 2;      // 一个AI一次最多发几条气泡，多出来的合并到最后一条
 const PALETTE = ["#d97757", "#10a37f", "#4285f4", "#6b5ce7", "#e8a33d", "#e05d8c", "#2bb5c4", "#7a8a99"];
 
@@ -671,6 +689,8 @@ function upgradeMember(m) {
 }
 
 async function init() {
+  if (window.__TAURI__?.window) $("win-ctrls").hidden = false;   // 只有桌面版需要自己画窗口按钮
+  applyScore();
   if (!config.themeV3) { config.theme = "dark"; config.themeV3 = true; lsSave("aigc-config", config); }
   applyTheme();
   try { groups = await idbAll(); }
@@ -768,6 +788,23 @@ function avatarHtml(m, cls = "") {
 }
 function openScore() { document.body.classList.add("score-open"); }
 function closeScore() { document.body.classList.remove("score-open"); }
+// 乐谱栏：宽屏时完全收起 / 展开（记住你的选择）；窄屏时从左边滑出来
+function toggleScore() {
+  if (window.innerWidth <= 860) return document.body.classList.toggle("score-open");
+  config.scoreOpen = config.scoreOpen === false;
+  lsSave("aigc-config", config);
+  applyScore();
+  if (view === "sandbox") setTimeout(renderSandbox, 300);   // 舞台变宽了，全景重新排
+}
+function applyScore() {
+  document.body.classList.toggle("score-closed", config.scoreOpen === false);
+  $("score-btn").classList.toggle("on", config.scoreOpen !== false);
+}
+// 自己画的窗口按钮：最小化 / 最大化 / 关闭
+function winCall(fn) {
+  const w = window.__TAURI__?.window?.getCurrentWindow?.();
+  if (w) w[fn]().catch?.(e => console.warn(e));
+}
 
 function openGroup(id) {
   current = groups.find(g => g.id === id) || groups[0];
@@ -827,6 +864,7 @@ function roundStarts(g = current) {
 function renderHeader() {
   if (!current) return;
   $("head-title").textContent = current.name;
+  $("score-count").textContent = current.messages.filter(m => m.sender !== "system").length || "";
   const act = activeMembers();
   const rounds = roundStarts().length;
   $("head-sub").onclick = config.apiKey ? null : openSettings;
@@ -2084,6 +2122,10 @@ async function send() {
       : activeMembers(g).find(m => m.id === g.producer) || targets[0];
   }
 
+  // 新建的演出：用你说的第一句话起名，免得一排"新的群聊"
+  if (text && /^(新的演出|新的群聊)$/.test(g.name) && !g.messages.some(m => m.sender === "user")) {
+    g.name = text.replace(/@\S+\s?/g, "").replace(/\s+/g, " ").trim().slice(0, 12) || g.name;
+  }
   addMessage(g, { sender: "user", text, attachments: pendingAtts.length ? pendingAtts : undefined, replyTo: replyTo?.id });
   $("input").value = ""; autoGrow();
   pendingAtts = []; renderPending(); setReply(null); hideMention();
@@ -2117,11 +2159,15 @@ async function runRound(g, targets, forceMode, forceAll, producer) {
       if (busyGroups.has(g.id)) await replyFrom(g, producer, g.messages, { producer: true });
       return;
     }
+    // 每轮最多几位开口：你 @ 了具体的人、或者"互相评论"时不限
+    const explicit = targets.length < activeMembers(g).length;
+    const setting = g.maxSpeakers ?? DEFAULT_SPEAKERS;          // 0 = 全部
+    const limit = forceAll || explicit || setting === 0 ? targets.length : setting;
     if (mode === "parallel") {
       const snapshot = [...g.messages];
-      await Promise.all(targets.map(async m => said.push(...await replyFrom(g, m, snapshot))));
+      await Promise.all(shuffle(targets).slice(0, limit).map(async m => said.push(...await replyFrom(g, m, snapshot))));
     } else {
-      const order = mode === "natural" ? shuffle(targets).slice(0, forceAll ? targets.length : MAX_SPEAKERS) : targets;
+      const order = mode === "natural" ? shuffle(targets).slice(0, limit) : targets.slice(0, limit);
       for (const m of order) {
         if (!busyGroups.has(g.id)) break;
         if (mode === "natural") await sleep(400 + Math.random() * 1200);
@@ -2148,7 +2194,8 @@ async function replyFrom(g, member, history, opts = {}) {
   setTyping(g, member.id, true);
   try {
     const { text: raw, cost } = await askMember(member, g, history, opts);
-    const { text, files, draw } = extractMedia(raw);
+    let { text, files, draw } = extractMedia(raw);
+    if (opts.advisor) { files = []; draw = null; }   // 这一轮不是它做文件：它发的文件不收，只留它说的话
     let parts = text.replace(/\[PASS\]/gi, "").split(/\n?[ \t]*\/\/\/[ \t]*\n?/).map(s => s.trim()).filter(Boolean);
     if (parts.length > MAX_BUBBLES) parts = [...parts.slice(0, MAX_BUBBLES - 1), parts.slice(MAX_BUBBLES - 1).join("\n")];
     const out = [];
@@ -2310,6 +2357,12 @@ function renderPanel() {
       <div class="segmented">${Object.entries(MODES).map(([k, v]) =>
         `<button class="${g.mode === k ? "on" : ""}" onclick="setMode('${k}')">${v.label}</button>`).join("")}</div>
       <div class="mode-desc">${MODES[g.mode]?.desc || ""}</div></div>
+    <div class="field"><label>每轮最多几位开口（你 @ 了谁、或者点「互相评论」时不受限制）</label>
+      <select onchange="current.maxSpeakers=parseInt(this.value);saveGroup(current,false)">
+        ${Array.from({ length: Math.max(1, g.members.length) }, (_, i) => i + 1).map(n =>
+          `<option value="${n}" ${(g.maxSpeakers ?? DEFAULT_SPEAKERS) === n ? "selected" : ""}>${n} 位</option>`).join("")}
+        <option value="0" ${g.maxSpeakers === 0 ? "selected" : ""}>全部</option>
+      </select></div>
     <div class="field"><label>要文件时由谁来做（PPT、Word、PDF……）</label>
       <select onchange="current.producer=this.value;saveGroup(current,false)">
         <option value="">自动（第一位在场的声部，或者你 @ 的那位）</option>
